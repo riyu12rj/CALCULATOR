@@ -1,51 +1,64 @@
 """
-Classy Calculator
-A clean, minimal desktop calculator built with Tkinter.
+Classy Scientific Calculator
+A clean, minimal desktop calculator with trigonometric and scientific
+functions, built using Tkinter (built into Python, no installs needed).
 """
 
 import tkinter as tk
+import math
 
 # ---------- Color palette: classy dark theme ----------
-BG_COLOR = "#1c1c1e"          # near-black background
+BG_COLOR = "#1c1c1e"
 DISPLAY_BG = "#1c1c1e"
 DISPLAY_TEXT = "#ffffff"
-DISPLAY_SUBTEXT = "#8e8e93"   # muted grey for the running expression
+DISPLAY_SUBTEXT = "#8e8e93"
 
-NUMBER_BTN_BG = "#2c2c2e"     # dark grey for number keys
+NUMBER_BTN_BG = "#2c2c2e"
 NUMBER_BTN_FG = "#ffffff"
 NUMBER_BTN_ACTIVE = "#3a3a3c"
 
-FUNCTION_BTN_BG = "#3a3a3c"   # slightly lighter for %, C, ( )
+FUNCTION_BTN_BG = "#3a3a3c"
 FUNCTION_BTN_FG = "#ffffff"
 FUNCTION_BTN_ACTIVE = "#48484a"
 
-OPERATOR_BTN_BG = "#d4af37"   # gold accent
+SCIENTIFIC_BTN_BG = "#2f4858"   # muted steel blue for sci functions
+SCIENTIFIC_BTN_FG = "#ffffff"
+SCIENTIFIC_BTN_ACTIVE = "#3d5c70"
+
+OPERATOR_BTN_BG = "#d4af37"     # gold accent
 OPERATOR_BTN_FG = "#1c1c1e"
 OPERATOR_BTN_ACTIVE = "#e6c258"
 
-FONT_MAIN = ("Helvetica Neue", 20)
-FONT_DISPLAY = ("Helvetica Neue", 40)
-FONT_SUBDISPLAY = ("Helvetica Neue", 14)
+MODE_BTN_BG = "#48484a"
+MODE_BTN_FG = "#d4af37"
+
+FONT_MAIN = ("Helvetica Neue", 16)
+FONT_DISPLAY = ("Helvetica Neue", 36)
+FONT_SUBDISPLAY = ("Helvetica Neue", 13)
 
 
-class ClassyCalculator:
+class ClassyScientificCalculator:
     def __init__(self, root):
         self.root = root
-        self.root.title("Calculator")
-        self.root.geometry("340x520")
+        self.root.title("Scientific Calculator")
+        self.root.geometry("420x640")
         self.root.resizable(False, False)
         self.root.configure(bg=BG_COLOR)
 
         self.expression = ""
         self.display_var = tk.StringVar(value="0")
         self.subdisplay_var = tk.StringVar(value="")
+        self.is_degree_mode = True   # True = degrees, False = radians
+        self.paren_open = True
 
         self.build_display()
+        self.build_mode_toggle()
         self.build_buttons()
 
+    # ---------- Display ----------
     def build_display(self):
         display_frame = tk.Frame(self.root, bg=DISPLAY_BG)
-        display_frame.pack(fill="both", expand=True, padx=20, pady=(30, 10))
+        display_frame.pack(fill="both", padx=20, pady=(20, 5))
 
         tk.Label(
             display_frame, textvariable=self.subdisplay_var,
@@ -57,35 +70,60 @@ class ClassyCalculator:
             display_frame, textvariable=self.display_var,
             font=FONT_DISPLAY, bg=DISPLAY_BG, fg=DISPLAY_TEXT,
             anchor="e", justify="right"
-        ).pack(fill="x", pady=(10, 0))
+        ).pack(fill="x", pady=(8, 0))
 
+    # ---------- Degree / Radian toggle ----------
+    def build_mode_toggle(self):
+        toggle_frame = tk.Frame(self.root, bg=BG_COLOR)
+        toggle_frame.pack(fill="x", padx=20, pady=(0, 5))
+
+        self.mode_button = tk.Button(
+            toggle_frame, text="DEG", font=("Helvetica Neue", 11, "bold"),
+            bg=MODE_BTN_BG, fg=MODE_BTN_FG, relief="flat", bd=0,
+            width=8, cursor="hand2", command=self.toggle_mode
+        )
+        self.mode_button.pack(side="right")
+
+    def toggle_mode(self):
+        self.is_degree_mode = not self.is_degree_mode
+        self.mode_button.config(text="DEG" if self.is_degree_mode else "RAD")
+
+    # ---------- Buttons ----------
     def build_buttons(self):
         button_frame = tk.Frame(self.root, bg=BG_COLOR)
-        button_frame.pack(fill="both", expand=True, padx=15, pady=15)
+        button_frame.pack(fill="both", expand=True, padx=15, pady=10)
 
+        # Layout: (label, row, col, colspan, style)
         buttons = [
-            ("C", 0, 0, 1, "function"), ("( )", 0, 1, 1, "function"),
-            ("%", 0, 2, 1, "function"), ("÷", 0, 3, 1, "operator"),
+            # Scientific function row 1
+            ("sin", 0, 0, 1, "scientific"), ("cos", 0, 1, 1, "scientific"),
+            ("tan", 0, 2, 1, "scientific"), ("√", 0, 3, 1, "scientific"),
 
-            ("7", 1, 0, 1, "number"), ("8", 1, 1, 1, "number"),
-            ("9", 1, 2, 1, "number"), ("×", 1, 3, 1, "operator"),
+            # Scientific function row 2
+            ("log", 1, 0, 1, "scientific"), ("ln", 1, 1, 1, "scientific"),
+            ("x²", 1, 2, 1, "scientific"), ("π", 1, 3, 1, "scientific"),
 
-            ("4", 2, 0, 1, "number"), ("5", 2, 1, 1, "number"),
-            ("6", 2, 2, 1, "number"), ("-", 2, 3, 1, "operator"),
+            # Standard function row
+            ("C", 2, 0, 1, "function"), ("( )", 2, 1, 1, "function"),
+            ("%", 2, 2, 1, "function"), ("÷", 2, 3, 1, "operator"),
 
-            ("1", 3, 0, 1, "number"), ("2", 3, 1, 1, "number"),
-            ("3", 3, 2, 1, "number"), ("+", 3, 3, 1, "operator"),
+            ("7", 3, 0, 1, "number"), ("8", 3, 1, 1, "number"),
+            ("9", 3, 2, 1, "number"), ("×", 3, 3, 1, "operator"),
 
-            ("0", 4, 0, 2, "number"), (".", 4, 2, 1, "number"),
-            ("=", 4, 3, 1, "operator"),
+            ("4", 4, 0, 1, "number"), ("5", 4, 1, 1, "number"),
+            ("6", 4, 2, 1, "number"), ("-", 4, 3, 1, "operator"),
+
+            ("1", 5, 0, 1, "number"), ("2", 5, 1, 1, "number"),
+            ("3", 5, 2, 1, "number"), ("+", 5, 3, 1, "operator"),
+
+            ("0", 6, 0, 2, "number"), (".", 6, 2, 1, "number"),
+            ("=", 6, 3, 1, "operator"),
         ]
 
         for col in range(4):
             button_frame.grid_columnconfigure(col, weight=1)
-        for row in range(5):
+        for row in range(7):
             button_frame.grid_rowconfigure(row, weight=1)
-
-        self.paren_open = True
 
         for (label, row, col, colspan, style) in buttons:
             bg, fg, active_bg = self.get_style(style)
@@ -98,7 +136,7 @@ class ClassyCalculator:
             )
             btn.grid(
                 row=row, column=col, columnspan=colspan,
-                sticky="nsew", padx=6, pady=6, ipady=10
+                sticky="nsew", padx=5, pady=5, ipady=8
             )
 
     def get_style(self, style):
@@ -106,9 +144,12 @@ class ClassyCalculator:
             return NUMBER_BTN_BG, NUMBER_BTN_FG, NUMBER_BTN_ACTIVE
         elif style == "operator":
             return OPERATOR_BTN_BG, OPERATOR_BTN_FG, OPERATOR_BTN_ACTIVE
+        elif style == "scientific":
+            return SCIENTIFIC_BTN_BG, SCIENTIFIC_BTN_FG, SCIENTIFIC_BTN_ACTIVE
         else:
             return FUNCTION_BTN_BG, FUNCTION_BTN_FG, FUNCTION_BTN_ACTIVE
 
+    # ---------- Logic ----------
     def on_button_press(self, label):
         if label == "C":
             self.clear()
@@ -123,9 +164,53 @@ class ClassyCalculator:
             symbol = "/" if label == "÷" else "*"
             self.expression += symbol
             self.refresh_display()
+        elif label in ("sin", "cos", "tan"):
+            self.apply_trig(label)
+        elif label == "√":
+            self.apply_unary(lambda x: math.sqrt(x))
+        elif label == "log":
+            self.apply_unary(lambda x: math.log10(x))
+        elif label == "ln":
+            self.apply_unary(lambda x: math.log(x))
+        elif label == "x²":
+            self.apply_unary(lambda x: x ** 2)
+        elif label == "π":
+            self.expression += str(math.pi)
+            self.refresh_display()
         else:
             self.expression += label
             self.refresh_display()
+
+    def apply_trig(self, func_name):
+        """Apply sin/cos/tan to the current number in the expression."""
+        try:
+            value = float(self.expression) if self.expression else 0
+        except ValueError:
+            self.display_var.set("Error")
+            self.expression = ""
+            return
+
+        angle = math.radians(value) if self.is_degree_mode else value
+        func = {"sin": math.sin, "cos": math.cos, "tan": math.tan}[func_name]
+        result = func(angle)
+        result = round(result, 10)
+
+        self.subdisplay_var.set(f"{func_name}({value}{'°' if self.is_degree_mode else ' rad'}) =")
+        self.display_var.set(str(result))
+        self.expression = str(result)
+
+    def apply_unary(self, func):
+        """Apply a unary math function (sqrt, log, ln, square) to current expression value."""
+        try:
+            value = float(self.expression) if self.expression else 0
+            result = func(value)
+            result = round(result, 10)
+            self.subdisplay_var.set(f"{self.expression} =")
+            self.display_var.set(str(result))
+            self.expression = str(result)
+        except (ValueError, ZeroDivisionError):
+            self.display_var.set("Error")
+            self.expression = ""
 
     def insert_parenthesis(self):
         self.expression += "(" if self.paren_open else ")"
@@ -160,5 +245,5 @@ class ClassyCalculator:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    app = ClassyCalculator(root)
+    app = ClassyScientificCalculator(root)
     root.mainloop()
