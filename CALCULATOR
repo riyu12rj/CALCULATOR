@@ -1,0 +1,164 @@
+"""
+Classy Calculator
+A clean, minimal desktop calculator built with Tkinter.
+"""
+
+import tkinter as tk
+
+# ---------- Color palette: classy dark theme ----------
+BG_COLOR = "#1c1c1e"          # near-black background
+DISPLAY_BG = "#1c1c1e"
+DISPLAY_TEXT = "#ffffff"
+DISPLAY_SUBTEXT = "#8e8e93"   # muted grey for the running expression
+
+NUMBER_BTN_BG = "#2c2c2e"     # dark grey for number keys
+NUMBER_BTN_FG = "#ffffff"
+NUMBER_BTN_ACTIVE = "#3a3a3c"
+
+FUNCTION_BTN_BG = "#3a3a3c"   # slightly lighter for %, C, ( )
+FUNCTION_BTN_FG = "#ffffff"
+FUNCTION_BTN_ACTIVE = "#48484a"
+
+OPERATOR_BTN_BG = "#d4af37"   # gold accent
+OPERATOR_BTN_FG = "#1c1c1e"
+OPERATOR_BTN_ACTIVE = "#e6c258"
+
+FONT_MAIN = ("Helvetica Neue", 20)
+FONT_DISPLAY = ("Helvetica Neue", 40)
+FONT_SUBDISPLAY = ("Helvetica Neue", 14)
+
+
+class ClassyCalculator:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Calculator")
+        self.root.geometry("340x520")
+        self.root.resizable(False, False)
+        self.root.configure(bg=BG_COLOR)
+
+        self.expression = ""
+        self.display_var = tk.StringVar(value="0")
+        self.subdisplay_var = tk.StringVar(value="")
+
+        self.build_display()
+        self.build_buttons()
+
+    def build_display(self):
+        display_frame = tk.Frame(self.root, bg=DISPLAY_BG)
+        display_frame.pack(fill="both", expand=True, padx=20, pady=(30, 10))
+
+        tk.Label(
+            display_frame, textvariable=self.subdisplay_var,
+            font=FONT_SUBDISPLAY, bg=DISPLAY_BG, fg=DISPLAY_SUBTEXT,
+            anchor="e", justify="right"
+        ).pack(fill="x")
+
+        tk.Label(
+            display_frame, textvariable=self.display_var,
+            font=FONT_DISPLAY, bg=DISPLAY_BG, fg=DISPLAY_TEXT,
+            anchor="e", justify="right"
+        ).pack(fill="x", pady=(10, 0))
+
+    def build_buttons(self):
+        button_frame = tk.Frame(self.root, bg=BG_COLOR)
+        button_frame.pack(fill="both", expand=True, padx=15, pady=15)
+
+        buttons = [
+            ("C", 0, 0, 1, "function"), ("( )", 0, 1, 1, "function"),
+            ("%", 0, 2, 1, "function"), ("÷", 0, 3, 1, "operator"),
+
+            ("7", 1, 0, 1, "number"), ("8", 1, 1, 1, "number"),
+            ("9", 1, 2, 1, "number"), ("×", 1, 3, 1, "operator"),
+
+            ("4", 2, 0, 1, "number"), ("5", 2, 1, 1, "number"),
+            ("6", 2, 2, 1, "number"), ("-", 2, 3, 1, "operator"),
+
+            ("1", 3, 0, 1, "number"), ("2", 3, 1, 1, "number"),
+            ("3", 3, 2, 1, "number"), ("+", 3, 3, 1, "operator"),
+
+            ("0", 4, 0, 2, "number"), (".", 4, 2, 1, "number"),
+            ("=", 4, 3, 1, "operator"),
+        ]
+
+        for col in range(4):
+            button_frame.grid_columnconfigure(col, weight=1)
+        for row in range(5):
+            button_frame.grid_rowconfigure(row, weight=1)
+
+        self.paren_open = True
+
+        for (label, row, col, colspan, style) in buttons:
+            bg, fg, active_bg = self.get_style(style)
+
+            btn = tk.Button(
+                button_frame, text=label, font=FONT_MAIN,
+                bg=bg, fg=fg, activebackground=active_bg, activeforeground=fg,
+                relief="flat", bd=0, cursor="hand2",
+                command=lambda l=label: self.on_button_press(l)
+            )
+            btn.grid(
+                row=row, column=col, columnspan=colspan,
+                sticky="nsew", padx=6, pady=6, ipady=10
+            )
+
+    def get_style(self, style):
+        if style == "number":
+            return NUMBER_BTN_BG, NUMBER_BTN_FG, NUMBER_BTN_ACTIVE
+        elif style == "operator":
+            return OPERATOR_BTN_BG, OPERATOR_BTN_FG, OPERATOR_BTN_ACTIVE
+        else:
+            return FUNCTION_BTN_BG, FUNCTION_BTN_FG, FUNCTION_BTN_ACTIVE
+
+    def on_button_press(self, label):
+        if label == "C":
+            self.clear()
+        elif label == "=":
+            self.calculate()
+        elif label == "( )":
+            self.insert_parenthesis()
+        elif label == "%":
+            self.expression += "%"
+            self.refresh_display()
+        elif label in ("÷", "×"):
+            symbol = "/" if label == "÷" else "*"
+            self.expression += symbol
+            self.refresh_display()
+        else:
+            self.expression += label
+            self.refresh_display()
+
+    def insert_parenthesis(self):
+        self.expression += "(" if self.paren_open else ")"
+        self.paren_open = not self.paren_open
+        self.refresh_display()
+
+    def clear(self):
+        self.expression = ""
+        self.display_var.set("0")
+        self.subdisplay_var.set("")
+
+    def refresh_display(self):
+        self.subdisplay_var.set(self.expression)
+        self.display_var.set(self.expression if self.expression else "0")
+
+    def calculate(self):
+        if not self.expression:
+            return
+        try:
+            safe_expr = self.expression.replace("%", "/100")
+            result = eval(safe_expr, {"__builtins__": {}})
+
+            self.subdisplay_var.set(self.expression + " =")
+            if isinstance(result, float) and result.is_integer():
+                result = int(result)
+            self.display_var.set(str(result))
+            self.expression = str(result)
+        except (SyntaxError, ZeroDivisionError, NameError, TypeError):
+            self.display_var.set("Error")
+            self.expression = ""
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = ClassyCalculator(root)
+    root.mainloop()
